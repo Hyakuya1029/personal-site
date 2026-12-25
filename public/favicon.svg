@@ -1,63 +1,172 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Hyakuya の 小站">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Hyakuyaの小站">
   <defs>
-    <!--
-      辉光：以星为中心的径向暖光。
-      峰值 42% 透明度、边缘完全消失 —— 底仍然是纯黑，
-      但中心透出一层光，看起来像光源在徽章背后。
-    -->
-    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#fbbf24" stop-opacity="0.42"/>
-      <stop offset="0.45" stop-color="#f59e0b" stop-opacity="0.15"/>
-      <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+    <!-- 01. 3D 磨砂琉璃极光底色（青绿 -> 天青 -> 靛蓝 -> 柔紫） -->
+    <linearGradient id="bgAurora" x1="0.08" y1="0.05" x2="0.92" y2="0.96">
+      <stop offset="0%" stop-color="#86f7ec"/>
+      <stop offset="30%" stop-color="#68d4f8"/>
+      <stop offset="68%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#a974fa"/>
+    </linearGradient>
+
+    <!-- 左上角球面柔光折射 -->
+    <radialGradient id="topGlow" cx="0.24" cy="0.18" r="0.68">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="48%" stop-color="#e0f2fe" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-    <!-- 星本身的内发光：中心近白 → 边缘金，视觉上像在发光 -->
-    <radialGradient id="ember" cx="0.5" cy="0.48" r="0.55">
-      <stop offset="0" stop-color="#fffdf5"/>
-      <stop offset="0.55" stop-color="#fde68a"/>
-      <stop offset="1" stop-color="#fbbf24"/>
+
+    <!-- 右下角深邃紫罗兰体积暗部 -->
+    <radialGradient id="botDepth" cx="0.85" cy="0.88" r="0.65">
+      <stop offset="0%" stop-color="#6d28d9" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#6d28d9" stop-opacity="0"/>
     </radialGradient>
-    <!-- 辉光必须裁在圆角方块内，否则从四角溢出去 -->
-    <clipPath id="badge">
-      <rect width="32" height="32" rx="8"/>
-    </clipPath>
-    <!--
-      轨道「前半段」的裁剪区：在旋转后的坐标系里取下半部分。
-      用它把椭圆再描一遍压在星上面，于是环呈现
-      「后半段藏在星后、前半段绕到星前」的穿插。
-    -->
-    <clipPath id="orbitFront">
-      <rect x="0" y="16" width="32" height="16"/>
-    </clipPath>
+
+    <!-- 外层玻璃高光倒角描边 -->
+    <linearGradient id="outerRim" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#e0f2fe" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.38"/>
+    </linearGradient>
+
+    <!-- 内层凹陷琉璃面板与高光边 -->
+    <linearGradient id="innerPanel" x1="0.12" y1="0.1" x2="0.88" y2="0.92">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#4c1d95" stop-opacity="0.16"/>
+    </linearGradient>
+
+    <linearGradient id="innerRim" x1="0.15" y1="0.08" x2="0.85" y2="0.92">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.78"/>
+      <stop offset="55%" stop-color="#bae6fd" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ddd6fe" stop-opacity="0.45"/>
+    </linearGradient>
+
+    <!-- 3D 磨砂白琉璃字符材质 -->
+    <linearGradient id="glyphFill" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="60%" stop-color="#eef2ff" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#c7d2fe" stop-opacity="0.78"/>
+    </linearGradient>
+
+    <!-- 火箭舱体立体渐变 -->
+    <linearGradient id="rocketBody" x1="0" y1="0.2" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="58%" stop-color="#e0e7ff"/>
+      <stop offset="100%" stop-color="#c4b5fd"/>
+    </linearGradient>
+
+    <!-- 火箭尾焰渐变 -->
+    <linearGradient id="rocketFlame" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="48%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+
+    <!-- 悬浮玻璃立体投影 -->
+    <filter id="glassDrop" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5.5" flood-color="#4338ca" flood-opacity="0.28"/>
+    </filter>
   </defs>
 
-  <g clip-path="url(#badge)">
-    <rect width="32" height="32" fill="#000000"/>
-    <circle cx="16" cy="16" r="15" fill="url(#halo)"/>
+  <!-- 1. 外层 3D 圆角琉璃底座 -->
+  <rect x="10" y="10" width="236" height="236" rx="56" fill="url(#bgAurora)"/>
+  <rect x="10" y="10" width="236" height="236" rx="56" fill="url(#topGlow)"/>
+  <rect x="10" y="10" width="236" height="236" rx="56" fill="url(#botDepth)"/>
+  <rect x="12.5" y="12.5" width="231" height="231" rx="53.5" fill="none" stroke="url(#outerRim)" stroke-width="5"/>
 
-    <!-- 轨道：倾斜的椭圆，绕星「斜着转」。后半段（暗）先画，并带一颗暗卫星 -->
-    <g transform="rotate(-28 16 16)">
-      <ellipse cx="16" cy="16" rx="13.6" ry="5.8" fill="none"
-               stroke="#f59e0b" stroke-opacity="0.22" stroke-width="0.34"/>
-      <circle cx="9.2" cy="10.98" r="0.7" fill="#fbbf24" fill-opacity="0.45"/>
+  <!-- 2. 内层 3D 阶梯玻璃框（复刻 01 号图标的双层厚琉璃质感） -->
+  <rect x="26" y="26" width="204" height="204" rx="42" fill="url(#innerPanel)" stroke="url(#innerRim)" stroke-width="2.5"/>
+
+  <!-- 3. 中心悬浮 3D 磨砂代码符号 { </> } + 启航小火箭 + 星芒 -->
+  <g filter="url(#glassDrop)">
+    <!-- 左花括号 { -->
+    <path
+      d="M78 82 C65 82 61 88 61 99 L61 117 C61 126 55 131 46 133 C55 135 61 140 61 149 L61 167 C61 178 65 184 78 184"
+      fill="none"
+      stroke="url(#glyphFill)"
+      stroke-width="14.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- 右花括号 }（上半段自然礼让右上角升空的小火箭） -->
+    <path
+      d="M180 102 C191 103 195 109 195 118 L195 120 C195 127 201 131 210 133 C201 135 195 140 195 149 L195 167 C195 178 191 184 178 184"
+      fill="none"
+      stroke="url(#glyphFill)"
+      stroke-width="14.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- 左尖括号 < -->
+    <path
+      d="M107 114 L87 133 L107 152"
+      fill="none"
+      stroke="url(#glyphFill)"
+      stroke-width="13.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- 斜杠 / -->
+    <path
+      d="M135 109 L121 157"
+      fill="none"
+      stroke="url(#glyphFill)"
+      stroke-width="13.5"
+      stroke-linecap="round"
+    />
+
+    <!-- 右尖括号 > -->
+    <path
+      d="M149 114 L169 133 L149 152"
+      fill="none"
+      stroke="url(#glyphFill)"
+      stroke-width="13.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- 右上角斜向升空的 3D 迷你火箭 -->
+    <g transform="translate(173 74) rotate(42)">
+      <!-- 尾焰 -->
+      <path
+        d="M-7 22 C-8 31 -3 37 0 42 C3 37 8 31 7 22 Z"
+        fill="url(#rocketFlame)"
+      />
+      <!-- 左右尾翼 -->
+      <path d="M-12 8 L-21 20 C-21 23 -17 24 -11 20 Z" fill="#818cf8"/>
+      <path d="M12 8 L21 20 C21 23 17 24 11 20 Z" fill="#7c3aed"/>
+      <!-- 火箭主体 -->
+      <path
+        d="M0 -28 C11 -16 14 0 12 18 C6 22 -6 22 -12 18 C-14 0 -11 -16 0 -28 Z"
+        fill="url(#rocketBody)"
+        stroke="#ffffff"
+        stroke-width="1.5"
+      />
+      <!-- 火箭鼻锥 -->
+      <path
+        d="M0 -28 C5 -22 8 -16 10 -11 C3 -9 -3 -9 -10 -11 C-8 -16 -5 -22 0 -28 Z"
+        fill="#8b5cf6"
+        fill-opacity="0.75"
+      />
+      <!-- 圆形舷窗 -->
+      <circle cx="0" cy="2" r="6.5" fill="#ffffff"/>
+      <circle cx="0" cy="2" r="4.5" fill="#38bdf8"/>
+      <circle cx="-1.5" cy="0.5" r="1.4" fill="#ffffff" fill-opacity="0.9"/>
     </g>
 
-    <!--
-      四角星：四条二次曲线，控制点收在靠近中心的对角线上结成内凹尖角。
-      尖端：上 5.0 / 下 27.0（R=11.0），左 6.8 / 右 25.2（R=9.2）
-      控制点半径 3.4 —— 再大就退化成内凹菱形，失去"星"的锐度
-    -->
-    <path d="M16 5
-             Q18.4 13.6 25.2 16
-             Q18.4 18.4 16 27
-             Q13.6 18.4 6.8 16
-             Q13.6 13.6 16 5 Z"
-          fill="url(#ember)"/>
-
-    <!-- 轨道前半段：压在星上，亮一档，形成「绕到前面来」的错觉；前段挂一颗亮卫星 -->
-    <g transform="rotate(-28 16 16)" clip-path="url(#orbitFront)">
-      <ellipse cx="16" cy="16" rx="13.6" ry="5.8" fill="none"
-               stroke="#fcd34d" stroke-opacity="0.62" stroke-width="0.34"/>
-      <circle cx="22.8" cy="21.02" r="0.9" fill="#fde68a" fill-opacity="0.95"/>
-    </g>
+    <!-- 四角星芒点缀 -->
+    <path
+      d="M122 62 Q123.5 70.5 132 72 Q123.5 73.5 122 82 Q120.5 73.5 112 72 Q120.5 70.5 122 62 Z"
+      fill="#ffffff"
+      fill-opacity="0.95"
+    />
+    <path
+      d="M138 179 Q139.2 185.8 146 187 Q139.2 188.2 138 195 Q136.8 188.2 130 187 Q136.8 185.8 138 179 Z"
+      fill="#ffffff"
+      fill-opacity="0.88"
+    />
   </g>
 </svg>

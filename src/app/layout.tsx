@@ -1,21 +1,26 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import { Analytics } from "@vercel/analytics/react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import BackgroundGlow from "@/components/layout/BackgroundGlow";
-import ThemeProvider from "@/components/layout/ThemeProvider";
-import AnnouncementBar from "@/components/layout/AnnouncementBar";
-import MusicProvider from "@/components/layout/MusicProvider";
-import MusicFloating from "@/components/layout/MusicFloating";
+import type { Metadata } from 'next';
+import './globals.css';
+import { Analytics } from '@vercel/analytics/react';
+import { SITE_CONFIG, SITE_URL } from '@/lib/site';
+import { getAllPosts } from '@/lib/posts';
+import Navbar from '@/components/layout/Navbar';
+import Footer from '@/components/layout/Footer';
+import BackgroundGlow from '@/components/layout/BackgroundGlow';
+import ThemeProvider from '@/components/layout/ThemeProvider';
+import AnnouncementBar from '@/components/layout/AnnouncementBar';
+import MusicProvider from '@/components/layout/MusicProvider';
+import MusicFloating from '@/components/layout/MusicFloating';
+import CommandPaletteProvider from '@/components/layout/CommandPalette';
+import ToastProvider from '@/components/ui/ToastProvider';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Hyakuyaの小站',
-    template: '%s - Hyakuyaの小站',
+    default: SITE_CONFIG.name,
+    template: `%s - ${SITE_CONFIG.name}`,
   },
-  description: '开发者 Hyakuya 的个人网站 — 记录学习、生活与技术分享',
-  authors: [{ name: 'Hyakuya' }],
+  description: SITE_CONFIG.seoDescription,
+  authors: [{ name: SITE_CONFIG.author }],
   icons: {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
@@ -23,7 +28,8 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
-    siteName: 'Hyakuyaの小站',
+    siteName: SITE_CONFIG.name,
+    url: SITE_URL,
   },
 };
 
@@ -32,6 +38,14 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const searchablePosts = getAllPosts().map(({ id, title, excerpt, publishedAt, tags }) => ({
+    id,
+    title,
+    excerpt,
+    publishedAt,
+    tags: tags ?? [],
+  }));
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -41,17 +55,21 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col transition-colors">
+      <body className="antialiased min-h-screen flex flex-col">
         <ThemeProvider>
-          <MusicProvider>
-            <BackgroundGlow />
-            <Navbar />
-            <AnnouncementBar />
-            <div className="flex-1 page-enter">{children}</div>
-            <Footer />
-            <MusicFloating />
-            <Analytics />
-          </MusicProvider>
+          <ToastProvider>
+            <MusicProvider>
+              <CommandPaletteProvider posts={searchablePosts}>
+                <BackgroundGlow />
+                <Navbar />
+                <AnnouncementBar />
+                <div className="flex-1">{children}</div>
+                <Footer />
+                <MusicFloating />
+                <Analytics />
+              </CommandPaletteProvider>
+            </MusicProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>
