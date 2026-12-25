@@ -1,26 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import FilterPill from '@/components/ui/FilterPill';
+import { useApiData } from '@/hooks/useApiData';
 
 interface Resource {
   id: number;
   title: string;
   description: string;
-  tags: string;
+  tags: string[] | string | null;
   file_type: string;
   post_id: string | null;
   created_at: string;
 }
 
-function parseTags(tagsStr: string): string[] {
-  // 兼容中文逗号
-  return tagsStr ? tagsStr.replace(/，/g, ',').split(',').map(t => t.trim()).filter(Boolean) : [];
+function parseTags(tags: string[] | string | null | undefined): string[] {
+  if (!tags) return [];
+  if (Array.isArray(tags)) return tags.map((t) => String(t).trim()).filter(Boolean);
+  return tags.replace(/，/g, ',').split(',').map((t) => t.trim()).filter(Boolean);
 }
 
 function formatTitle(title: string, fileType: string) {
-  // other 表示通用类型，不追加后缀；其余类型自动追加扩展名
   if (!fileType || fileType === 'other') return title;
+  if (title.toLowerCase().endsWith(`.${fileType.toLowerCase()}`)) return title;
   return `${title}.${fileType}`;
 }
 
@@ -61,37 +63,29 @@ const FILE_ICONS: Record<string, { path: JSX.Element; color: string }> = {
 
 function getFileIcon(fileType: string) {
   const icon = FILE_ICONS[fileType];
-  if (!icon) return { path: (
-    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-    </svg>
-  ), color: 'text-gray-400' };
+  if (!icon) {
+    return {
+      path: (
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+        </svg>
+      ),
+      color: 'text-gray-400',
+    };
+  }
   return icon;
 }
 
 export default function ResourceList() {
-  const [resources, setResources] = useState<Resource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const { data, loading, error: loadError } = useApiData<Resource[]>('/api/resources');
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/resources')
-      .then(r => r.json())
-      .then(json => {
-        if (json.success) setResources(json.data);
-        else setLoadError(true);
-      })
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
-  }, []);
+  const resources = data ?? [];
 
-  const allTags = Array.from(
-    new Set(resources.flatMap(r => parseTags(r.tags)))
-  );
+  const allTags = Array.from(new Set(resources.flatMap((r) => parseTags(r.tags))));
 
   const filtered = activeTag
-    ? resources.filter(r => parseTags(r.tags).includes(activeTag))
+    ? resources.filter((r) => parseTags(r.tags).includes(activeTag))
     : resources;
 
   if (loading) {
@@ -112,17 +106,15 @@ export default function ResourceList() {
 
   return (
     <>
-      {/* 标签筛选 */}
       {allTags.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 mb-8">
           <FilterPill label="全部" isActive={activeTag === null} onClick={() => setActiveTag(null)} />
-          {allTags.map(tag => (
+          {allTags.map((tag) => (
             <FilterPill key={tag} label={tag} isActive={activeTag === tag} onClick={() => setActiveTag(tag)} />
           ))}
         </div>
       )}
 
-      {/* 卡片网格 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {filtered.map((r, i) => {
           const { path, color } = getFileIcon(r.file_type);
@@ -131,12 +123,11 @@ export default function ResourceList() {
           return (
             <div
               key={r.id}
-              className="stagger-item group bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-100 dark:border-gray-700 card-lift p-6 flex flex-col"
-              style={{ animationDelay: `${i * 0.08}s` }}
+              className="stagger-item group glass-card card-lift rounded-3xl p-6 flex flex-col"
+              style={{ animationDelay: `${i * 0.06}s` }}
             >
-              {/* 图标 + 标题 */}
-              <div className="flex items-start gap-4 mb-3">
-                <div className={`w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 flex items-center justify-center shrink-0 ${color}`}>
+              <div className="flex items-start gap-4 mb-3.5">
+                <div className={`w-12 h-12 rounded-2xl glass-subtle flex items-center justify-center shrink-0 ${color}`}>
                   {path}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -149,10 +140,9 @@ export default function ResourceList() {
                 </div>
               </div>
 
-              {/* 标签 */}
               {tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-4">
-                  {tags.map(tag => (
+                  {tags.map((tag) => (
                     <span key={tag} className="px-2 py-0.5 bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 text-xs rounded-full">
                       {tag}
                     </span>
@@ -160,7 +150,6 @@ export default function ResourceList() {
                 </div>
               )}
 
-              {/* 底部 */}
               <div className="mt-auto flex items-center justify-between">
                 <span className="text-xs text-gray-400 dark:text-gray-500">
                   {new Date(r.created_at).toLocaleDateString('zh-CN')}
@@ -169,7 +158,6 @@ export default function ResourceList() {
                   href={`/api/resources/download?id=${r.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  download
                   className="flex items-center gap-1.5 px-4 py-2 bg-sky-500 text-white text-sm rounded-lg hover:bg-sky-600 transition-colors"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>

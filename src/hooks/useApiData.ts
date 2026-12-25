@@ -1,17 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /*
- * 统一的数据请求 hook：loading / error 一次搞定，调用方只管拿 data。
+ * 统一的数据请求 hook：loading / error / reload 一次搞定。
  *
- * 同时内置「请求去重 + 短期缓存」：
- *   同一个 URL 在 TTL 内只会真正发出一次请求。
- *   所以页面上多个组件需要同一份数据时（比如 AboutCard 和 InfoSection 都要 /api/stats），
- *   只会打一次接口，其余组件复用同一个 Promise。
- *
- * 约定：所请求的接口返回 { success: true, data } 这层信封，
- * hook 会自动拆掉信封，只把 data 交给调用方。
+ * 内置「请求去重 + 短期缓存」：
+ *   同一个 URL 在 TTL 内只会真正发出一次请求，页面上多个组件（如 AboutCard 与 InfoSection）
+ *   共享同一个 Promise；调用 reload() 时主动清除该 URL 缓存并重新拉取最新数据。
  */
 
 interface CacheEntry {
@@ -23,13 +19,17 @@ const cache = new Map<string, CacheEntry>();
 
 const DEFAULT_TTL_MS = 30_000;
 
-function fetchOnce<T>(url: string, ttlMs: number): Promise<T> {
-  const now = Date.now();
-  const hit = cache.get(url);
+export function invalidateApiCache(url: string): void {
+  cache.delete(url);
+}
 
-  // 命中缓存：直接复用那次请求（可能还在飞行中）
-  if (hit && now - hit.at < ttlMs) {
-    return hit.promise as Promise<T>;
+function fetchOnce<T>(url: string, ttlMs: number, force = false): Promise<T> {
+  const now = Date.now();
+  if (!force) {
+    const hit = cache.get(url);
+    if (hit && now - hit.at < ttlMs) {
+      return hit.promise as Promise<T>;
+    }
   }
 
   const promise = fetch(url)
@@ -43,7 +43,6 @@ function fetchOnce<T>(url: string, ttlMs: number): Promise<T> {
 
   cache.set(url, { at: now, promise });
 
-  // 失败就把缓存清掉，下次请求还能重试
   promise.catch(() => {
     if (cache.get(url)?.promise === promise) cache.delete(url);
   });
@@ -55,29 +54,43 @@ export interface ApiState<T> {
   data: T | null;
   loading: boolean;
   error: boolean;
+  reload: () => Promise<void>;
 }
 
 export function useApiData<T>(url: string, ttlMs: number = DEFAULT_TTL_MS): ApiState<T> {
-  const [state, setState] = useState<ApiState<T>>({ data: null, loading: true, error: false });
+  const [state, setState] = useState<{ data: T | null; loading: boolean; error: boolean }>({
+    data: null,
+    loading: true,
+    error: false,
+  });
   const aliveRef = useRef(true);
+
+  const load = useCallback(
+    async (force: boolean) => {
+      setState((prev) => ({ data: force ? prev.data : null, loading: true, error: false }));
+      try {
+        const data = await fetchOnce<T>(url, ttlMs, force);
+        if (aliveRef.current) setState({ data, loading: false, error: false });
+      } catch (err) {
+        console.warn(`[useApiData] ${url} 请求失败:`, err);
+        if (aliveRef.current) setState((prev) => ({ data: prev.data, loading: false, error: true }));
+      }
+    },
+    [url, ttlMs]
+  );
 
   useEffect(() => {
     aliveRef.current = true;
-    setState({ data: null, loading: true, error: false });
-
-    fetchOnce<T>(url, ttlMs)
-      .then((data) => {
-        if (aliveRef.current) setState({ data, loading: false, error: false });
-      })
-      .catch((err) => {
-        console.warn(`[useApiData] ${url} 请求失败:`, err);
-        if (aliveRef.current) setState({ data: null, loading: false, error: true });
-      });
-
+    load(false);
     return () => {
       aliveRef.current = false;
     };
-  }, [url, ttlMs]);
+  }, [load]);
 
-  return state;
+  const reload = useCallback(async () => {
+    invalidateApiCache(url);
+    await load(true);
+  }, [url, load]);
+
+  return { ...state, reload };
 }

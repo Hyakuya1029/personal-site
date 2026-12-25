@@ -1,21 +1,70 @@
 /*
- * Supabase 的时间戳有两种形态：
- *   timestamptz 列 → "2026-05-15T14:32:58.24581+00:00"  （带偏移）
- *   timestamp   列 → "2026-05-15T14:34:28.515383"       （无偏移，按 UTC 存储）
+ * 统一日期与相对时间工具。
  *
- * JS 的 new Date() 会把"无偏移"的字符串按**浏览器本地时区**解析，
- * 于是同一个时间在不同访客的机器上会得到不同结果。
- * 这里统一补上 Z，确保任何情况下都按 UTC 解析。
- *
- * 注意：对已经带时区的字符串不做任何处理，
- * 所以即使将来把数据库列改成 timestamptz，本函数依然正确。
+ * 兼容带时区（timestamptz）与无时区（timestamp，默认按 UTC 补 Z）字符串，
+ * 确保全球任意时区访客看到的时间一致。
  */
-export function parseDbTimestamp(value: string): Date {
+
+export function parseDbTimestamp(value: string | Date): Date {
+  if (value instanceof Date) return value;
   if (!value) return new Date(NaN);
 
   const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
-  // 只有完整的 date-time 字符串才补 Z，纯日期（"2026-05-15"）保持原样
   if (hasTimezone || !value.includes('T')) return new Date(value);
 
   return new Date(`${value}Z`);
+}
+
+export function formatRelativeTime(value: string | Date, useDateFallback = false): string {
+  const target = parseDbTimestamp(value);
+  if (Number.isNaN(target.getTime())) return '';
+
+  const now = new Date();
+  const diffMs = now.getTime() - target.getTime();
+  const mins = Math.floor(diffMs / 60_000);
+
+  if (mins < 1) return '刚刚';
+  if (mins < 60) return `${mins} 分钟前`;
+
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} 小时前`;
+
+  const nowDate = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetDate = Date.UTC(target.getFullYear(), target.getMonth(), target.getDate());
+  const days = Math.floor((nowDate - targetDate) / 86_400_000);
+
+  if (days < 30) return `${Math.max(1, days)} 天前`;
+
+  if (useDateFallback) {
+    return `${target.getMonth() + 1}月${target.getDate()}日`;
+  }
+  return `${Math.floor(days / 30)} 个月前`;
+}
+
+export function formatShanghaiDateTime(dateStr: string): string {
+  const date = parseDbTimestamp(dateStr);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return (
+    date.toLocaleString('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      hour12: false,
+      minute: '2-digit',
+      second: '2-digit',
+    }) + ' (UTC+8)'
+  );
+}
+
+export function formatShanghaiDate(dateStr: string): string {
+  const date = parseDbTimestamp(dateStr);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return date.toLocaleDateString('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
 }

@@ -11,6 +11,22 @@ export interface Post {
   updatedAt: string;
   tags: string[];
   published: boolean;
+  wordCount: number;
+  readingMinutes: number;
+}
+
+export function estimateReadingStats(markdown: string): { wordCount: number; readingMinutes: number } {
+  const plain = markdown
+    .replace(/```[\s\S]*?```/g, (block) => block.replace(/```\w*\n?/g, ''))
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*_~`-]/g, ' ');
+
+  const cjk = (plain.match(/[\u4e00-\u9fff\u3040-\u30ff]/g) || []).length;
+  const words = (plain.replace(/[\u4e00-\u9fff\u3040-\u30ff]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length;
+  const wordCount = cjk + words;
+  const readingMinutes = Math.max(1, Math.ceil(wordCount / 320));
+  return { wordCount, readingMinutes };
 }
 
 const fmtDate = (v: unknown) => v instanceof Date ? v.toISOString().split('T')[0] : String(v ?? '');
@@ -27,6 +43,8 @@ export function getAllPosts(): Post[] {
     const fileContents = readFileSync(fullPath, 'utf8');
     const { data, content } = matter(fileContents);
 
+    const stats = estimateReadingStats(content);
+
     return {
       id,
       title: data.title,
@@ -34,8 +52,9 @@ export function getAllPosts(): Post[] {
       content,
       publishedAt: fmtDate(data.publishedAt),
       updatedAt: fmtDate(data.updatedAt),
-      tags: data.tags,
+      tags: Array.isArray(data.tags) ? data.tags : [],
       published: data.published,
+      ...stats,
     } as Post;
   });
 
@@ -60,6 +79,8 @@ export function getPostById(id: string): Post | undefined {
   // 草稿（published 不为 true）不能通过 URL 直接访问
   if (!data.published) return undefined;
 
+  const stats = estimateReadingStats(content);
+
   return {
     id,
     title: data.title,
@@ -67,8 +88,9 @@ export function getPostById(id: string): Post | undefined {
     content,
     publishedAt: fmtDate(data.publishedAt),
     updatedAt: fmtDate(data.updatedAt),
-    tags: data.tags,
+    tags: Array.isArray(data.tags) ? data.tags : [],
     published: data.published,
+    ...stats,
   } as Post;
 }
 
