@@ -1,18 +1,14 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { getAllPosts } from '@/lib/posts';
+import { parseDbTimestamp } from '@/lib/datetime';
 
-// 动态数据源：禁止构建期静态化
 export const dynamic = 'force-dynamic';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 /* 首页站点统计 + 最近活跃时间（由服务端聚合，前端不再直连数据库） */
 export async function GET() {
   try {
+    const supabase = getSupabaseAdmin();
     const [comments, messages, friends, statuses, lastComment, lastMessage, lastStatus] =
       await Promise.all([
         supabase.from('comments').select('id', { count: 'exact', head: true }),
@@ -44,7 +40,7 @@ export async function GET() {
 
     const times = [lastComment.data?.created_at, lastMessage.data?.created_at, lastStatus.data?.created_at]
       .filter(Boolean)
-      .map((t) => new Date(t as string).getTime())
+      .map((t) => parseDbTimestamp(t as string).getTime())
       .filter((t) => !Number.isNaN(t));
 
     return NextResponse.json({

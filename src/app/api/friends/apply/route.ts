@@ -1,19 +1,15 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import { getGeoInfo, getClientIP, getQueryIP } from '@/lib/geo';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getClientIP, getGeoFromRequest } from '@/lib/geo';
 import { sendNotification } from '@/lib/notify';
 import { cleanText, cleanTagList, isValidEmail, isValidHttpUrl } from '@/lib/validate';
 import { rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 export async function POST(request: Request) {
   try {
+    const supabase = getSupabaseAdmin();
     const ip = getClientIP(request);
 
     if (!rateLimit(`friend:${ip}`, 3, 300_000)) {
@@ -57,8 +53,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const queryIp = getQueryIP(ip, process.env.NODE_ENV || 'production');
-    const geoInfo = await getGeoInfo(queryIp);
+    const geoInfo = getGeoFromRequest(request);
 
     const { error } = await supabase
       .from('friend_applications')

@@ -1,29 +1,33 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import { getGeoInfo, getClientIP, getQueryIP } from '@/lib/geo';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getClientIP, getGeoFromRequest } from '@/lib/geo';
 import { sendNotification } from '@/lib/notify';
-import { isOwnerEmail, resolveStoredEmail } from '@/lib/owner';
+import { isOwnerEmail, verifyAndResolveStoredEmail } from '@/lib/owner';
 import { cleanText, isValidEmail } from '@/lib/validate';
 import { rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 const MAX_NAME = 40;
 const MAX_EMAIL = 120;
 const MAX_CONTENT = 500;
 
-/* ── GET：读取留言墙。只下发安全字段，email / ip_address 永不离开服务端 ── */
-export async function GET() {
+/* ── GET：读取留言墙（支持可选 ?limit=N，供首页仅拉取最新几张漂流便签） ── */
+export async function GET(request: Request) {
   try {
-    const { data, error } = await supabase
+    const supabase = getSupabaseAdmin();
+    const limitParam = Number(new URL(request.url).searchParams.get('limit') || 0);
+
+    let query = supabase
       .from('messages')
       .select('id, name, content, country, region, created_at, email')
       .order('created_at', { ascending: false });
+
+    if (Number.isInteger(limitParam) && limitParam > 0 && limitParam <= 100) {
+      query = query.limit(limitParam);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw error;
 
@@ -33,7 +37,7 @@ export async function GET() {
     for (const row of (data ?? []) as Record<string, any>[]) {
       const { email, ...safe } = row;
       const key = String(email ?? '').trim().toLowerCase();
-      if (!ownerCache.has(key)) ownerCache.set(key, await isOwnerEmail(key));
+      if (!ownerCache.has(key)) ownerCache.set(key, isOwnerEmail(key));
       messages.push({ ...safe, is_owner: ownerCache.get(key) === true });
     }
 
@@ -44,9 +48,10 @@ export async function GET() {
   }
 }
 
-/* ── POST：贴便签（服务端校验 + 限流） ── */
+/* ── POST：贴便签（服务端校验 + 站长密码防爆破 + 限流） ── */
 export async function POST(request: Request) {
   try {
+    const supabase = getSupabaseAdmin();
     const ip = getClientIP(request);
 
     if (!rateLimit(`message:${ip}`, 5, 60_000)) {
@@ -66,9 +71,6 @@ export async function POST(request: Request) {
     const content = cleanText((body as any).content, MAX_CONTENT);
     const ownerPassword = cleanText((body as any).owner_password, 200);
 
-    // 只有密码正确才写入站长邮箱；否则冒填站长邮箱会被清空
-    const storedEmail = resolveStoredEmail(email, ownerPassword);
-
     if (!name) {
       return NextResponse.json({ success: false, error: '请填写昵称' }, { status: 400 });
     }
@@ -79,18 +81,28 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: '邮箱格式不正确' }, { status: 400 });
     }
 
-    const queryIp = getQueryIP(ip, process.env.NODE_ENV || 'production');
-    const geoInfo = await getGeoInfo(queryIp);
+    const ownerCheck = verifyAndResolveStoredEmail(email, ownerPassword);
+    if (!ownerCheck.ok) {
+      if (!rateLimit(`owner_fail:${ip}`, 5, 15 * 60_000)) {
+        return NextResponse.json(
+          { success: false, error: '密码错误次数过多，请 15 分钟后再试' },
+          { status: 429 }
+        );
+      }
+      return NextResponse.json({ success: false, error: ownerCheck.error }, { status: 403 });
+    }
+
+    const geoInfo = getGeoFromRequest(request);
 
     const { error } = await supabase
       .from('messages')
       .insert({
         name,
-        email: storedEmail,
+        email: ownerCheck.storedEmail,
         content,
         ip_address: ip,
         country: geoInfo.country,
-        region: geoInfo.region
+        region: geoInfo.region,
       });
 
     if (error) throw error;
