@@ -26,9 +26,23 @@ export async function generateMetadata({ params }: PageProps) {
     return { title: '文章未找到' };
   }
 
+  const canonicalPath = `/blog/${encodeURIComponent(post.id)}`;
+
   return {
     title: post.title,
     description: post.excerpt,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      type: 'article',
+      title: post.title,
+      description: post.excerpt,
+      url: canonicalPath,
+      publishedTime: post.publishedAt || undefined,
+      modifiedTime: post.updatedAt || post.publishedAt || undefined,
+      tags: post.tags,
+    },
   };
 }
 

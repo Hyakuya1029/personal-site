@@ -6,7 +6,7 @@
  *   全站所有友链互换信息、子项目演示域名、OpenGraph metadataBase 均会自动同步切换，零代码改动。
  */
 
-const FALLBACK_SITE_URL = 'https://hyakuya.cc.cd';
+const FALLBACK_SITE_URL = 'https://hyakuya.blog';
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || FALLBACK_SITE_URL)
   .trim()
@@ -16,7 +16,7 @@ function extractHost(url: string): string {
   try {
     return new URL(url).host;
   } catch {
-    return 'hyakuya.cc.cd';
+    return 'hyakuya.blog';
   }
 }
 

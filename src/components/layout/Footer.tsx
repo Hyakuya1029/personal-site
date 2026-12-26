@@ -27,6 +27,19 @@ export default function Footer() {
             </svg>
             GitHub
           </a>
+          <span className="text-slate-300 dark:text-slate-700">·</span>
+          <a
+            href="/rss.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="RSS 订阅"
+            className="hover:text-sky-600 dark:hover:text-sky-400 transition-colors flex items-center gap-1.5"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12.75 19.5v-.75a7.5 7.5 0 00-7.5-7.5H4.5m0-6.75h.75c7.87 0 14.25 6.38 14.25 14.25v.75M6 18.75a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+            </svg>
+            RSS
+          </a>
         </div>
 
         <button

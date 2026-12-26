@@ -25,6 +25,11 @@ export const metadata: Metadata = {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
+  alternates: {
+    types: {
+      'application/rss+xml': [{ url: '/rss.xml', title: `${SITE_CONFIG.name} RSS 订阅` }],
+    },
+  },
   openGraph: {
     type: 'website',
     locale: 'zh_CN',
