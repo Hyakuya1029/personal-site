@@ -5,7 +5,6 @@ import { getLocationText } from '@/lib/getLocationText';
 import { formatShanghaiDate } from '@/lib/datetime';
 import { loadVisitorProfile, saveVisitorProfile } from '@/lib/visitorProfile';
 import { useApiData, invalidateApiCache } from '@/hooks/useApiData';
-import OwnerPasswordField from '@/components/ui/OwnerPasswordField';
 import OwnerBadge from '@/components/ui/OwnerBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 
@@ -57,7 +56,6 @@ export default function MessagesContent() {
   const [email, setEmail] = useState('');
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [ownerPassword, setOwnerPassword] = useState('');
 
   useEffect(() => {
     const profile = loadVisitorProfile();
@@ -81,7 +79,6 @@ export default function MessagesContent() {
           name: name.trim(),
           email: email.trim(),
           content: content.trim(),
-          owner_password: ownerPassword,
         }),
       });
 
@@ -91,7 +88,6 @@ export default function MessagesContent() {
       saveVisitorProfile({ name, email });
       setContent('');
       invalidateApiCache('/api/stats');
-      invalidateApiCache('/api/messages?limit=3');
       await reload();
       toast('便签已贴上留言墙~', 'success');
     } catch (error: any) {
@@ -151,10 +147,7 @@ export default function MessagesContent() {
             />
           </div>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-slate-400 dark:text-slate-500">{content.length}/500</span>
-              <OwnerPasswordField value={ownerPassword} onChange={setOwnerPassword} />
-            </div>
+            <span className="text-xs text-slate-400 dark:text-slate-500">{content.length}/500</span>
             <button
               type="submit"
               disabled={!name.trim() || !content.trim() || isSubmitting}

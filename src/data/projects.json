@@ -1,0 +1,13 @@
+[
+  {
+    "id": 1,
+    "title": "星签",
+    "description": "赛博算命 — 融合传统签文意象与现代交互的趣味求签小工具",
+    "image": "/portfolio/fortune/fortune-text-360x150.png",
+    "tags": ["Next.js", "React", "TypeScript", "工具", "娱乐"],
+    "category": "前端",
+    "githubUrl": "https://github.com/Hyakuya1029/fortune-telling",
+    "demoUrl": "sub:fortune",
+    "visible": false
+  }
+]

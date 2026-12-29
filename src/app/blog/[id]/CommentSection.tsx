@@ -5,7 +5,6 @@ import { getLocationText } from '@/lib/getLocationText';
 import { formatShanghaiDateTime } from '@/lib/datetime';
 import { loadVisitorProfile, saveVisitorProfile } from '@/lib/visitorProfile';
 import { useApiData, invalidateApiCache } from '@/hooks/useApiData';
-import OwnerPasswordField from '@/components/ui/OwnerPasswordField';
 import OwnerBadge from '@/components/ui/OwnerBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 
@@ -39,8 +38,6 @@ export default function CommentSection({ postId }: CommentSectionProps) {
   const [replyEmail, setReplyEmail] = useState('');
   const [replyContent, setReplyContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [ownerPassword, setOwnerPassword] = useState('');
-  const [replyOwnerPassword, setReplyOwnerPassword] = useState('');
 
   // 自动回填上次保存的访客昵称与邮箱
   useEffect(() => {
@@ -75,7 +72,6 @@ export default function CommentSection({ postId }: CommentSectionProps) {
         name: submitName.trim(),
         email: submitEmail.trim(),
         content: submitContent.trim(),
-        owner_password: isReply ? replyOwnerPassword : ownerPassword,
       };
 
       if (isReply && replyTo) {
@@ -230,10 +226,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
               />
             </div>
             <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-gray-400 dark:text-gray-500">{replyContent.length}/1000</span>
-                <OwnerPasswordField value={replyOwnerPassword} onChange={setReplyOwnerPassword} />
-              </div>
+              <span className="text-xs text-gray-400 dark:text-gray-500">{replyContent.length}/1000</span>
               <button
                 type="submit"
                 disabled={isSubmitting}
@@ -296,10 +289,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
             />
           </div>
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-gray-400 dark:text-gray-500">{content.length}/1000</span>
-              <OwnerPasswordField value={ownerPassword} onChange={setOwnerPassword} />
-            </div>
+            <span className="text-xs text-gray-400 dark:text-gray-500">{content.length}/1000</span>
             <button
               type="submit"
               disabled={isSubmitting || !name.trim() || !content.trim()}
