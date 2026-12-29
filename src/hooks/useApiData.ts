@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * 统一的数据请求 hook：loading / error / reload 一次搞定。
  *
  * 内置「请求去重 + 短期缓存」：
- *   同一个 URL 在 TTL 内只会真正发出一次请求，页面上多个组件（如 AboutCard 与 InfoSection）
+ *   同一个 URL 在 TTL 内只会真正发出一次请求，页面上多个组件（如 AboutBubble 与 HomeWorkspace）
  *   共享同一个 Promise；调用 reload() 时主动清除该 URL 缓存并重新拉取最新数据。
  */
 
@@ -50,7 +50,7 @@ function fetchOnce<T>(url: string, ttlMs: number, force = false): Promise<T> {
   return promise;
 }
 
-export interface ApiState<T> {
+interface ApiState<T> {
   data: T | null;
   loading: boolean;
   error: boolean;

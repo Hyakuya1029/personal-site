@@ -16,7 +16,7 @@ export default function ApplyForm() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  const valid = name.trim() && url.trim() && description.trim() && email.trim();
+  const valid = name.trim() && url.trim() && email.trim();
 
   function reset() {
     setName('');
@@ -123,7 +123,7 @@ export default function ApplyForm() {
                   <br />
                   网站链接：以「https://」开头
                   <br />
-                  网站描述：精简随意即可
+                  网站描述：选填，精简随意即可
                   <br />
                   头像链接：图片链接，留空自动使用首字母图标
                   <br />
@@ -157,7 +157,7 @@ export default function ApplyForm() {
                 </div>
                 <div>
                   <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">
-                    网站描述 <span className="text-red-500">*</span>
+                    网站描述
                   </label>
                   <textarea
                     maxLength={300}

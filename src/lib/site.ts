@@ -20,7 +20,7 @@ function extractHost(url: string): string {
   }
 }
 
-export const SITE_HOST = extractHost(SITE_URL);
+const SITE_HOST = extractHost(SITE_URL);
 
 /** 按主域名自动拼接同根子域名（例如 fortune.hyakuya.xxx） */
 export function subDomainUrl(sub: string): string {

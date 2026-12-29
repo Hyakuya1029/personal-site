@@ -98,7 +98,7 @@ export default function FriendList({ friends, allTags }: FriendListProps) {
                   ${isHovered ? '-translate-y-1' : ''}
                 `}
               >
-                <div className="flex items-center gap-4 mb-4">
+                <div className={`flex items-center gap-4 ${friend.description ? 'mb-4' : ''}`}>
                   <FriendAvatar name={friend.name} avatar={friend.avatar} isHovered={isHovered} />
                   <div className="flex-1 min-w-0">
                     <h3
@@ -139,9 +139,11 @@ export default function FriendList({ friends, allTags }: FriendListProps) {
                     />
                   </svg>
                 </div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-3">
-                  {friend.description}
-                </p>
+                {friend.description && (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-3">
+                    {friend.description}
+                  </p>
+                )}
               </div>
             </a>
           );

@@ -5,7 +5,7 @@
 
 const STORAGE_KEY = 'hyakuya_visitor_profile';
 
-export interface VisitorProfile {
+interface VisitorProfile {
   name: string;
   email: string;
 }

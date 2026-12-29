@@ -15,7 +15,7 @@ export interface Post {
   readingMinutes: number;
 }
 
-export function estimateReadingStats(markdown: string): { wordCount: number; readingMinutes: number } {
+function estimateReadingStats(markdown: string): { wordCount: number; readingMinutes: number } {
   const plain = markdown
     .replace(/```[\s\S]*?```/g, (block) => block.replace(/```\w*\n?/g, ''))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')

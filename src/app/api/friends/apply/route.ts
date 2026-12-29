@@ -40,9 +40,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (!description) {
-      return NextResponse.json({ success: false, error: '请填写网站描述' }, { status: 400 });
-    }
     if (!email || !isValidEmail(email)) {
       return NextResponse.json({ success: false, error: '请填写正确的联系邮箱' }, { status: 400 });
     }
@@ -74,7 +71,7 @@ export async function POST(request: Request) {
     await sendNotification({
       type: 'friend_application',
       name,
-      content: description,
+      content: description || '（未填写网站描述）',
       email,
       url,
       tags,

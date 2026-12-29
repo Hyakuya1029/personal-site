@@ -6,8 +6,8 @@ import { useToast } from '@/components/ui/ToastProvider';
 const FIELDS = [
   { label: '网站名称', value: SITE_CONFIG.name },
   { label: '网站链接', value: SITE_CONFIG.url },
-  { label: '头像链接', value: SITE_CONFIG.avatarUrl },
-  { label: '网站简介', value: SITE_CONFIG.description },
+  // { label: '头像链接', value: SITE_CONFIG.avatarUrl },
+  // { label: '网站简介', value: SITE_CONFIG.description },
 ] as const;
 
 export default function SiteFriendCard() {

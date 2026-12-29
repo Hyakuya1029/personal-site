@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 
-export interface BubbleDef {
+interface BubbleDef {
   id: string;
   radius: number;
 }
@@ -17,7 +17,7 @@ interface BubbleState {
   element: HTMLElement | null;
 }
 
-export interface Connection {
+interface Connection {
   from: string;
   to: string;
   fromX: number;
@@ -27,7 +27,7 @@ export interface Connection {
   opacity: number;
 }
 
-export interface Particle {
+interface Particle {
   id: string;
   bubbleId: string;
   x: number;
@@ -86,7 +86,6 @@ export function useBubblePhysics(
   const timeRef = useRef<number>(0);
   const hoveredRef = useRef<string | null>(hoveredId);
   hoveredRef.current = hoveredId;
-  const idleFramesRef = useRef<number>(0);
 
   const dragRef = useRef<DragState | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
@@ -100,7 +99,6 @@ export function useBubblePhysics(
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const wakeUp = useCallback(() => {
-    idleFramesRef.current = 0;
     if (sleepingRef.current && loopFnRef.current) {
       sleepingRef.current = false;
       animRef.current = requestAnimationFrame(loopFnRef.current);
@@ -111,44 +109,12 @@ export function useBubblePhysics(
     wakeUp();
   }, [hoveredId, wakeUp]);
 
-  /** 给所有泡泡施加一次随机轻快冲量 */
-  const jostleBubbles = useCallback(() => {
-    stateRef.current.forEach((b) => {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 1.4 + Math.random() * 1.4;
-      b.vx += Math.cos(angle) * speed;
-      b.vy += Math.sin(angle) * speed;
-    });
-    timeRef.current = Math.max(timeRef.current, SETTLE_PERIOD + 1);
-    wakeUp();
-  }, [wakeUp]);
-
-  /** 读取某颗泡泡当前的实时物理坐标与半径（供破裂粒子精准定位） */
+  /** 读取某颗泡泡当前的实时物理坐标与半径（供流体融合液膜定位） */
   const getBubbleSnapshot = useCallback((id: string) => {
     const s = stateRef.current.get(id);
     if (!s) return null;
     return { x: s.x, y: s.y, radius: s.baseRadius * s.currentScale };
   }, []);
-
-  /** 当某颗泡泡破裂时，对周围存活泡泡施加一圈轻微的气浪推力 */
-  const impulseFromPoint = useCallback(
-    (originId: string, ox: number, oy: number, strength = 1.8) => {
-      stateRef.current.forEach((b) => {
-        if (b.id === originId) return;
-        const dx = b.x - ox;
-        const dy = b.y - oy;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 1 && dist < 380) {
-          const falloff = (1 - dist / 380) * strength;
-          b.vx += (dx / dist) * falloff;
-          b.vy += (dy / dist) * falloff;
-        }
-      });
-      timeRef.current = Math.max(timeRef.current, SETTLE_PERIOD + 1);
-      wakeUp();
-    },
-    [wakeUp]
-  );
 
   // ── 初始位置：按宽屏椭圆比例横向自然舒展，避免挤在屏幕正中间一团 ──
   const initialPositions = useMemo(() => {
@@ -171,7 +137,6 @@ export function useBubblePhysics(
   useEffect(() => {
     stateRef.current.clear();
     timeRef.current = 0;
-    idleFramesRef.current = 0;
     initialPositions.forEach((pos, id) => {
       const def = bubbles.find((b) => b.id === id);
       if (!def) return;
@@ -511,7 +476,6 @@ export function useBubblePhysics(
                 b.vx -= jImp * nx;
                 b.vy -= jImp * ny;
               }
-              if (drag) idleFramesRef.current = 0;
             }
             const overlap = minDist - dist;
             if (drag && a.id === drag.id) {
@@ -559,9 +523,7 @@ export function useBubblePhysics(
     particles,
     initialPositions,
     draggingId,
-    jostleBubbles,
     getBubbleSnapshot,
-    impulseFromPoint,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
